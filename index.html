@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Científica JS</title>
+    <style>
+        /* --- CSS: DISEÑO Y ESTILOS --- */
+        :root {
+            --bg-color: #1e1e1e;
+            --screen-bg: #2d2d2d;
+            --btn-bg: #3a3a3a;
+            --btn-hover: #505050;
+            --operator-color: #ff9f0a;
+            --scientific-color: #a0a0a0;
+            --text-color: #ffffff;
+            --shadow: 5px 5px 10px rgba(0,0,0,0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #121212;
+            margin: 0;
+        }
+
+        .calculator {
+            background-color: var(--bg-color);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            width: 360px;
+        }
+
+        /* Pantalla */
+        .display {
+            width: 100%;
+            height: 80px;
+            background-color: var(--screen-bg);
+            border: none;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            color: var(--text-color);
+            font-size: 2rem;
+            text-align: right;
+            padding: 10px 20px;
+            outline: none;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.2);
+        }
+
+        /* Rejilla de botones */
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        button {
+            padding: 15px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 10px;
+            background-color: var(--btn-bg);
+            color: var(--text-color);
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        button:hover {
+            background-color: var(--btn-hover);
+        }
+
+        /* Estilos específicos */
+        .operator {
+            background-color: var(--operator-color);
+            color: #000;
+            font-weight: bold;
+        }
+        
+        .operator:hover {
+            background-color: #ffb74d;
+        }
+
+        .sci {
+            background-color: #444;
+            color: var(--scientific-color);
+            font-size: 0.9rem;
+        }
+
+        .equals {
+            grid-column: span 2;
+            background-color: #0a84ff;
+            font-weight: bold;
+        }
+        
+        .equals:hover {
+            background-color: #409cff;
+        }
+
+        .clear {
+            color: #ff453a;
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="calculator">
+        <input type="text" class="display" id="display" readonly>
+        
+        <div class="buttons">
+            <button class="sci" onclick="appendFunction('sin')">sin</button>
+            <button class="sci" onclick="appendFunction('cos')">cos</button>
+            <button class="sci" onclick="appendFunction('tan')">tan</button>
+            <button class="clear" onclick="clearDisplay()">AC</button>
+            
+            <button class="sci" onclick="appendFunction('log')">log</button>
+            <button class="sci" onclick="appendFunction('sqrt')">√</button>
+            <button class="sci" onclick="appendValue('(')">(</button>
+            <button class="sci" onclick="appendValue(')')">)</button>
+
+            <button class="sci" onclick="appendValue('3.14159265')">π</button>
+            <button class="sci" onclick="appendValue('^')">x^y</button>
+            <button class="sci" onclick="deleteLast()">DEL</button>
+            <button class="operator" onclick="appendValue('/')">÷</button>
+
+            <button onclick="appendValue('7')">7</button>
+            <button onclick="appendValue('8')">8</button>
+            <button onclick="appendValue('9')">9</button>
+            <button class="operator" onclick="appendValue('*')">×</button>
+
+            <button onclick="appendValue('4')">4</button>
+            <button onclick="appendValue('5')">5</button>
+            <button onclick="appendValue('6')">6</button>
+            <button class="operator" onclick="appendValue('-')">-</button>
+
+            <button onclick="appendValue('1')">1</button>
+            <button onclick="appendValue('2')">2</button>
+            <button onclick="appendValue('3')">3</button>
+            <button class="operator" onclick="appendValue('+')">+</button>
+
+            <button onclick="appendValue('.')">.</button>
+            <button onclick="appendValue('0')">0</button>
+            <button class="equals" onclick="calculateResult()">=</button>
+        </div>
+    </div>
+
+    <script>
+        /* --- JAVASCRIPT: LÓGICA --- */
+        const display = document.getElementById('display');
+
+        // Añadir números o operadores básicos
+        function appendValue(val) {
+            display.value += val;
+        }
+
+        // Añadir funciones científicas con paréntesis
+        function appendFunction(func) {
+            if (func === 'sqrt') {
+                display.value += 'sqrt(';
+            } else {
+                display.value += func + '(';
+            }
+        }
+
+        // Limpiar toda la pantalla
+        function clearDisplay() {
+            display.value = '';
+        }
+
+        // Borrar el último caracter
+        function deleteLast() {
+            display.value = display.value.toString().slice(0, -1);
+        }
+
+        // Calcular el resultado
+        function calculateResult() {
+            try {
+                // Reemplazamos los símbolos visuales por sintaxis de JavaScript
+                let expression = display.value
+                    .replace(/sin/g, 'Math.sin')
+                    .replace(/cos/g, 'Math.cos')
+                    .replace(/tan/g, 'Math.tan')
+                    .replace(/log/g, 'Math.log10')
+                    .replace(/sqrt/g, 'Math.sqrt')
+                    .replace(/\^/g, '**') // Potencia
+                    .replace(/pi/g, 'Math.PI');
+
+                // Nota: Las funciones trigonométricas en JS usan radianes.
+                // Evaluamos la expresión matemática
+                let result = eval(expression);
+
+                // Si el resultado no es un número finito (ej: división por cero)
+                if (!isFinite(result) || isNaN(result)) {
+                    display.value = 'Error';
+                } else {
+                    display.value = result;
+                }
+
+            } catch (error) {
+                display.value = 'Error';
+            }
+        }
+    </script>
+</body>
+</html>
