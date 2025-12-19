@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Calculadora Científica Pro Max</title>
+<title>Calculadora Científica Pro Max + Graph</title>
 
 <style>
 :root {
@@ -12,6 +12,7 @@
     --accent:#0a84ff; --op:#ff9f0a; --sci:#444;
     --error: #ff453a; --success: #30d158;
     --shift-color: #5e5ce6;
+    --graph-color: #28a745;
 }
 .light-theme{
     --bg-body:#f0f0f0; --bg-calc:#fff; --screen-bg:#e0e0e0;
@@ -28,34 +29,35 @@ body {
 
 .container {
     display: flex; flex-direction: row; gap: 20px; justify-content: center; align-items: flex-start;
+    max-width: 1200px; width: 100%;
 }
 
 .calculator {
-    background: var(--bg-calc); padding: 20px; border-radius: 28px;
+    background: var(--bg-calc); padding: 25px; border-radius: 28px;
     width: 380px; box-shadow: 0 20px 50px rgba(0,0,0,.5);
-    transition: all 0.3s ease; position: relative; z-index: 2;
+    transition: all 0.3s ease; position: relative;
 }
 
-/* --- HISTORIAL LATERAL --- */
-.history-container {
-    width: 0; opacity: 0; overflow: hidden; height: 580px; 
+/* --- PANELES LATERALES (HISTORIAL Y GRÁFICO) --- */
+.side-panel {
+    width: 0; opacity: 0; overflow: hidden; height: 620px; 
     background: var(--bg-calc); border-radius: 28px; 
     display: flex; flex-direction: column; color: var(--text); 
     box-shadow: 0 10px 30px rgba(0,0,0,.3);
     transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-.history-container.open {
-    width: 300px; opacity: 1; padding: 20px;
+.side-panel.open {
+    width: 350px; opacity: 1; padding: 20px;
 }
 
-@media (max-width: 768px) {
-    .container { flex-direction: column; align-items: center; }
-    .history-container.open { width: 100%; height: 300px; }
+#chartCanvas {
+    background: var(--screen-bg);
+    border-radius: 12px;
+    margin-top: 10px;
 }
 
-.top-controls { display: flex; justify-content: space-between; margin-bottom: 12px; align-items: center; }
-
+/* --- BOTONES Y PANTALLA --- */
 .display-container { position: relative; margin-bottom: 15px; }
 .display {
     width: 100%; height: 90px; background: var(--screen-bg);
@@ -65,59 +67,54 @@ body {
 }
 .display.invalid { border-color: var(--error); color: var(--error); font-size: 1.2rem !important; }
 
-.memory-info { color: var(--op); font-size: .8rem; height: 20px; font-weight: bold; }
-
 .buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 button {
     padding: 16px 5px; border: none; border-radius: 12px;
     background: var(--btn); color: var(--text); cursor: pointer;
     font-weight: 600; font-size: 0.9rem; transition: all 0.1s ease;
-    user-select: none;
 }
 button:hover { background: var(--hover); transform: translateY(-2px); }
-button:active { transform: scale(0.92); }
+button:active { transform: scale(0.92); box-shadow: inset 2px 2px 5px rgba(0,0,0,0.3); }
 
 .operator { background: var(--op); color: #fff; }
 .sci { background: var(--sci); }
 .shift-active { background: var(--shift-color) !important; color: white; }
-.mem { background: #444; color: var(--accent); font-size: 0.75rem; }
 .equals { background: var(--accent); color: #fff; }
 .clear { color: var(--error); }
+.graph-btn { background: var(--graph-color); color: #fff; grid-column: span 2; }
+.var-x { color: var(--op) !important; font-style: italic; font-weight: bold; }
 
-#history-list { flex-grow: 1; overflow-y: auto; list-style: none; padding: 0; margin-top: 10px; }
-.history-item {
-    border-bottom: 1px solid var(--hover); padding: 12px 5px; cursor: pointer;
-    border-radius: 8px; font-size: 0.85rem;
+@media (max-width: 1000px) {
+    .container { flex-direction: column; align-items: center; }
+    .side-panel.open { width: 380px; height: 300px; }
 }
-.history-item:hover { background: var(--hover); }
-
-::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-thumb { background: var(--hover); border-radius: 10px; }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
 <body>
 <div class="container">
     <div class="calculator">
-        <div class="top-controls">
-            <button onclick="toggleTheme()" title="Tema">☀️/🌙</button>
-            <div id="angle-unit" style="color:var(--accent); font-weight:bold;">RAD</div>
+        <div style="display:flex; justify-content: space-between; margin-bottom:10px;">
+            <button onclick="toggleTheme()">☀️/🌙</button>
+            <div id="angle-unit" style="color:var(--accent); font-weight:bold; padding-top:10px;">RAD</div>
             <div style="display:flex; gap:5px;">
-                <button onclick="toggleAngle()" style="font-size: 0.7rem; padding: 5px;">DEG/RAD</button>
-                <button onclick="toggleHistory()" title="Historial">🕒</button>
+                <button onclick="toggleAngle()" style="font-size: 0.6rem;">DEG/RAD</button>
+                <button onclick="togglePanel('history-panel')">🕒</button>
+                <button onclick="togglePanel('chart-panel')">📈</button>
             </div>
         </div>
 
-        <div class="memory-info" id="mem-indicator"></div>
+        <div id="mem-indicator" style="color:var(--op); font-size:0.8rem; height:20px;"></div>
         <div class="display-container">
             <input id="display" class="display" readonly placeholder="0">
         </div>
 
         <div class="buttons">
-            <button id="btn-shift" class="sci" onclick="toggleShift()" style="background: var(--shift-color); color:white;">2nd</button>
-            <button class="mem" onclick="memoryClear()">MC</button>
-            <button class="mem" onclick="memoryRecall()">MR</button>
-            <button class="mem" onclick="memorySave()">MS</button>
+            <button id="btn-shift" class="sci" onclick="toggleShift()">2nd</button>
+            <button class="sci" onclick="memoryClear()">MC</button>
+            <button class="sci" onclick="memoryRecall()">MR</button>
+            <button class="sci" onclick="memorySave()">MS</button>
             <button class="clear" onclick="clearDisplay()">AC</button>
 
             <button class="sci shiftable" onclick="handleSciClick('sin', 'asin')">sin</button>
@@ -152,206 +149,152 @@ button:active { transform: scale(0.92); }
 
             <button onclick="appendValue('.')">.</button>
             <button onclick="appendValue('0')">0</button>
-            <button class="sci" onclick="appendValue('!')">n!</button>
-            <button class="equals" onclick="calculateResult()" style="grid-column:span 2">=</button>
+            <button class="sci var-x" onclick="appendValue('x')">x</button>
+            <button class="graph-btn" onclick="graphFunction()">Graficar</button>
+            
+            <button class="equals" onclick="calculateResult()" style="grid-column: span 5; margin-top:5px;">=</button>
         </div>
     </div>
 
-    <div id="history-panel" class="history-container">
-        <h3 style="margin:0; font-size: 1.1rem;">Historial</h3>
-        <ul id="history-list"></ul>
-        <button class="clear" onclick="clearHistory()" style="width:100%; margin-top:10px; padding:8px; background:rgba(255,69,58,0.1); border:none; border-radius:10px;">Limpiar</button>
+    <div id="history-panel" class="side-panel">
+        <h3>Historial</h3>
+        <ul id="history-list" style="flex-grow:1; overflow-y:auto; padding:0; list-style:none;"></ul>
+        <button onclick="clearHistory()" class="clear">Borrar Historial</button>
+    </div>
+
+    <div id="chart-panel" class="side-panel">
+        <h3>Gráfica f(x)</h3>
+        <div style="flex-grow:1; position:relative;">
+            <canvas id="chartCanvas"></canvas>
+        </div>
+        <button onclick="togglePanel('chart-panel')" style="margin-top:10px;">Cerrar</button>
     </div>
 </div>
 
 <script>
 const display = document.getElementById('display');
-const historyList = document.getElementById('history-list');
-const memIndicator = document.getElementById('mem-indicator');
-let angleMode = 'RAD', memory = null, isShift = false;
+let angleMode = 'RAD', isShift = false, memory = null, myChart = null;
 
-// Configuración de funciones shift
-const shiftMap = {
-    'sin': 'asin', 'cos': 'acos', 'tan': 'atan',
-    'sqrt': 'cbrt', 'log': '10^x', 'ln': 'e^x'
-};
+// --- TECLADO FÍSICO ---
+document.addEventListener('keydown', (e) => {
+    if (e.key >= '0' && e.key <= '9') appendValue(e.key);
+    if (e.key === 'x' || e.key === 'X') appendValue('x');
+    if (e.key === '.') appendValue('.');
+    if (e.key === '+') appendValue('+');
+    if (e.key === '-') appendValue('-');
+    if (e.key === '*') appendValue('*');
+    if (e.key === '/') appendValue('/');
+    if (e.key === '(') appendValue('(');
+    if (e.key === ')') appendValue(')');
+    if (e.key === '^') appendValue('**');
+    if (e.key === 'Enter') calculateResult();
+    if (e.key === 'Backspace') deleteLast();
+    if (e.key === 'Escape') clearDisplay();
+});
+
+function appendValue(v) {
+    display.classList.remove('invalid');
+    display.value += v;
+    adjustFontSize();
+}
+
+function handleSciClick(n, s) {
+    appendValue((isShift ? (s === 'pow10' ? '10**(' : s === 'exp' ? 'Math.exp(' : s) : n) + '(');
+    if (isShift) toggleShift();
+}
 
 function toggleShift() {
     isShift = !isShift;
     document.getElementById('btn-shift').classList.toggle('shift-active');
-    const buttons = document.querySelectorAll('.shiftable');
-    buttons.forEach(btn => {
-        const current = btn.innerText;
-        if (isShift) {
-            if (current === 'sin') btn.innerText = 'asin';
-            if (current === 'cos') btn.innerText = 'acos';
-            if (current === 'tan') btn.innerText = 'atan';
-            if (current === '√') btn.innerText = '³√';
-            if (current === 'log') btn.innerText = '10ˣ';
-            if (current === 'ln') btn.innerText = 'eˣ';
-        } else {
-            if (current === 'asin') btn.innerText = 'sin';
-            if (current === 'acos') btn.innerText = 'cos';
-            if (current === 'atan') btn.innerText = 'tan';
-            if (current === '³√') btn.innerText = '√';
-            if (current === '10ˣ') btn.innerText = 'log';
-            if (current === 'eˣ') btn.innerText = 'ln';
-        }
-    });
+    // Aquí podrías cambiar el texto de los botones visualmente si deseas
 }
 
-function handleSciClick(normal, shifted) {
-    if (!isShift) appendFunction(normal);
-    else {
-        if (shifted === 'pow10') appendValue('10**(');
-        else if (shifted === 'exp') appendValue('Math.exp(');
-        else appendFunction(shifted);
-    }
-    if (isShift) toggleShift(); // Desactivar shift tras usar
-}
-
-function toggleHistory() {
-    document.getElementById('history-panel').classList.toggle('open');
-}
-
-function appendValue(v) {
-    display.classList.remove('invalid');
-    const ops = "+-*/.%^";
-    if (ops.includes(v) && ops.includes(display.value.slice(-1))) {
-        display.value = display.value.slice(0, -1) + v;
-    } else {
-        display.value += v;
-    }
-    adjustFontSize();
-}
-
-function appendFunction(f) {
-    display.classList.remove('invalid');
-    display.value += f + '(';
-    adjustFontSize();
-}
-
-function calculateResult() {
-    if (!display.value) return;
-    try {
-        let rawExpr = display.value;
-        let processedExpr = buildExpression();
-        
-        // Evaluar
-        let r = eval(processedExpr);
-        
-        // Manejo de errores lógicos
-        if (r === Infinity || r === -Infinity) throw new Error("DIV_ZERO");
-        if (isNaN(r)) throw new Error("MATH_ERR");
-
-        r = Number.isInteger(r) ? r : Number(r.toFixed(10));
-        
-        saveHistory(rawExpr, r);
-        display.value = r;
-        adjustFontSize();
-    } catch (e) {
-        display.classList.add('invalid');
-        const oldVal = display.value;
-        
-        if (e.message === "DIV_ZERO") display.value = "División por Cero";
-        else if (e.message === "MATH_ERR") display.value = "Error Matemático";
-        else display.value = "Error de Sintaxis";
-
-        setTimeout(() => { 
-            display.value = oldVal; 
-            display.classList.remove('invalid');
-            adjustFontSize();
-        }, 1500);
-    }
-}
-
-function buildExpression() {
-    let e = display.value;
-    e = e.replace(/π/g, 'Math.PI').replace(/e/g, 'Math.E');
-    e = e.replace(/(\d+(\.\d+)?|Math\.PI|Math\.E)!/g, "factorial($1)");
-
+function buildExpression(expr) {
+    let e = expr.replace(/π/g, 'Math.PI').replace(/e/g, 'Math.E').replace(/x/g, '(_x_)');
     const factor = angleMode === 'DEG' ? '* Math.PI / 180' : '';
-    const invFactor = angleMode === 'DEG' ? '* 180 / Math.PI' : '';
-
-    // Trigonometría normal
-    e = e.replace(/sin\(([^)]+)\)/g, `Math.sin(($1)${factor})`);
-    e = e.replace(/cos\(([^)]+)\)/g, `Math.cos(($1)${factor})`);
-    e = e.replace(/tan\(([^)]+)\)/g, `Math.tan(($1)${factor})`);
-
-    // Trigonometría inversa
-    e = e.replace(/asin\(([^)]+)\)/g, `(Math.asin($1)${invFactor})`);
-    e = e.replace(/acos\(([^)]+)\)/g, `(Math.acos($1)${invFactor})`);
-    e = e.replace(/atan\(([^)]+)\)/g, `(Math.atan($1)${invFactor})`);
-
-    e = e.replace(/log/g, 'Math.log10')
-         .replace(/ln/g, 'Math.log')
-         .replace(/sqrt/g, 'Math.sqrt')
-         .replace(/cbrt/g, 'Math.cbrt')
-         .replace(/%/g, '/100');
-
-    // Autocierre
-    let o = (e.match(/\(/g) || []).length;
-    let c = (e.match(/\)/g) || []).length;
-    if (o > c) e += ')'.repeat(o - c);
     
+    e = e.replace(/sin\(([^)]+)\)/g, `Math.sin(($1)${factor})`)
+         .replace(/cos\(([^)]+)\)/g, `Math.cos(($1)${factor})`)
+         .replace(/tan\(([^)]+)\)/g, `Math.tan(($1)${factor})`)
+         .replace(/log\(/g, 'Math.log10(')
+         .replace(/ln\(/g, 'Math.log(')
+         .replace(/sqrt\(/g, 'Math.sqrt(');
+
+    // Auto-cierre de paréntesis
+    let openP = (e.match(/\(/g) || []).length;
+    let closeP = (e.match(/\)/g) || []).length;
+    if (openP > closeP) e += ')'.repeat(openP - closeP);
     return e;
 }
 
-// Funciones base heredadas mejoradas
-function factorial(n) {
-    if (n < 0) return NaN;
-    if (n === 0 || n === 1) return 1;
-    let res = 1;
-    for (let i = 2; i <= n; i++) res *= i;
-    return res;
+function calculateResult() {
+    try {
+        let res = eval(buildExpression(display.value).replace(/\(_x_\)/g, '1')); // Test de evaluación
+        res = eval(buildExpression(display.value));
+        saveHistory(display.value, res);
+        display.value = Number.isInteger(res) ? res : res.toFixed(6);
+    } catch {
+        display.classList.add('invalid');
+        display.value = "Error";
+        setTimeout(clearDisplay, 1000);
+    }
 }
 
-function clearDisplay() { display.value = ''; display.style.fontSize = '2rem'; }
-function deleteLast() { display.value = display.value.slice(0, -1); adjustFontSize(); }
+function graphFunction() {
+    const exprRaw = display.value;
+    if (!exprRaw.includes('x')) return alert("Usa la 'x' para graficar");
+    
+    togglePanel('chart-panel', true);
+    if (myChart) myChart.destroy();
+
+    const xValues = [], yValues = [];
+    for (let x = -10; x <= 10; x += 0.5) {
+        try {
+            let evalExpr = buildExpression(exprRaw).replace(/\(_x_\)/g, `(${x})`);
+            let y = eval(evalExpr);
+            xValues.push(x);
+            yValues.push(y);
+        } catch(e) {}
+    }
+
+    myChart = new Chart(document.getElementById('chartCanvas'), {
+        type: 'line',
+        data: {
+            labels: xValues,
+            datasets: [{ label: 'f(x)', data: yValues, borderColor: '#0a84ff', tension: 0.3 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+}
+
+function togglePanel(id, forceOpen = false) {
+    const p = document.getElementById(id);
+    if (forceOpen) p.classList.add('open');
+    else p.classList.toggle('open');
+}
+
+function clearDisplay() { display.value = ''; display.classList.remove('invalid'); }
+function deleteLast() { display.value = display.value.slice(0, -1); }
+function toggleTheme() { document.body.classList.toggle('light-theme'); }
 function toggleAngle() { 
     angleMode = angleMode === 'RAD' ? 'DEG' : 'RAD'; 
     document.getElementById('angle-unit').innerText = angleMode; 
 }
-function toggleTheme() { document.body.classList.toggle('light-theme'); }
+function adjustFontSize() { display.style.fontSize = display.value.length > 12 ? '1.2rem' : '2rem'; }
 
-function adjustFontSize() {
-    const len = display.value.length;
-    if (len > 12) display.style.fontSize = '1.3rem';
-    else display.style.fontSize = '2rem';
-}
+// Memoria básica
+function memorySave() { memory = display.value; document.getElementById('mem-indicator').innerText = "M: " + memory; }
+function memoryRecall() { if(memory) appendValue(memory); }
+function memoryClear() { memory = null; document.getElementById('mem-indicator').innerText = ""; }
 
-// Memoria y Historial
-function memorySave() {
-    try { 
-        let v = eval(buildExpression()); 
-        if(!isNaN(v)) { memory = v; memIndicator.innerText = 'M = ' + memory; }
-    } catch {}
-}
-function memoryRecall() { if (memory !== null) appendValue(memory); }
-function memoryClear() { memory = null; memIndicator.innerText = ''; }
-
-function saveHistory(expr, res) {
-    const h = JSON.parse(localStorage.getItem('calc_history') || '[]');
-    h.push({ expr, res });
-    if (h.length > 20) h.shift();
-    localStorage.setItem('calc_history', JSON.stringify(h));
-    renderHistory(expr, res);
-}
-
-function renderHistory(e, r) {
+function saveHistory(ex, re) {
     const li = document.createElement('li');
-    li.className = 'history-item';
-    li.innerHTML = `<div style="color:var(--accent); font-size:0.7rem;">${e}</div><strong>= ${r}</strong>`;
-    li.onclick = () => { display.value = r.toString(); adjustFontSize(); };
-    historyList.prepend(li);
+    li.innerHTML = `<small>${ex}</small><br><b>= ${re}</b>`;
+    li.style = "padding: 10px; border-bottom: 1px solid #555; cursor: pointer;";
+    li.onclick = () => display.value = re;
+    document.getElementById('history-list').prepend(li);
 }
-
-function clearHistory() { localStorage.removeItem('calc_history'); historyList.innerHTML = ''; }
-
-window.onload = () => {
-    const saved = JSON.parse(localStorage.getItem('calc_history') || '[]');
-    saved.forEach(h => renderHistory(h.expr, h.res));
-};
+function clearHistory() { document.getElementById('history-list').innerHTML = ""; }
 </script>
 </body>
 </html>
